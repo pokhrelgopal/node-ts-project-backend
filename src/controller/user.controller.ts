@@ -214,10 +214,9 @@ export const editUser = async (
       return errorResponse(res, "User not found.", null, 404);
     }
 
-    // Extract only allowed fields
     const { fullName, email, age, gender, height, weight, bmi } = req.body;
 
-    // Update User basic info
+    // Update user basic info
     await prisma.user.update({
       where: { id: userId },
       data: {
@@ -226,31 +225,18 @@ export const editUser = async (
       },
     });
 
-    // Update or create athlete profile (for athlete users)
-    if (user.role === "ATHELETE") {
-      if (user.athleteProfile) {
-        await prisma.athleteProfile.update({
-          where: { userId },
-          data: {
-            age: age ?? user.athleteProfile.age,
-            gender: gender ?? user.athleteProfile.gender,
-            height: height ?? user.athleteProfile.height,
-            weight: weight ?? user.athleteProfile.weight,
-            bmi: bmi ?? user.athleteProfile.bmi,
-          },
-        });
-      } else {
-        await prisma.athleteProfile.create({
-          data: {
-            userId,
-            age: age ?? 18,
-            gender: gender ?? "MALE",
-            height: height ?? 0,
-            weight: weight ?? 0,
-            bmi: bmi ?? 0,
-          },
-        });
-      }
+    // Update athlete profile (if athlete)
+    if (user.role === "ATHELETE" && user.athleteProfile) {
+      await prisma.athleteProfile.update({
+        where: { userId },
+        data: {
+          age: age ?? user.athleteProfile.age,
+          gender: gender ?? user.athleteProfile.gender,
+          height: height ?? user.athleteProfile.height,
+          weight: weight ?? user.athleteProfile.weight,
+          bmi: bmi ?? user.athleteProfile.bmi,
+        },
+      });
     }
 
     return successResponse(res, "User updated successfully.");

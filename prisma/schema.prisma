@@ -1,0 +1,103 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ATHELETE
+  COACH
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+model User {
+  id           String  @id @default(uuid()) @db.Uuid
+  fullName     String
+  email        String  @unique
+  password     String
+  role         Role    @default(ATHELETE)
+  isActive     Boolean @default(true)
+  isStaff      Boolean @default(false)
+  isSuperuser  Boolean @default(false)
+  profileImage String? @default("profile/default.png")
+
+  athleteProfile  AthleteProfile?
+  athletesCoached CoachAthleteRelationship[] @relation("CoachRelation")
+  assignedCoach   CoachAthleteRelationship[] @relation("AthleteRelation")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("user")
+}
+
+model SportsCategory {
+  id       String           @id @default(uuid()) @db.Uuid
+  name     String           @unique
+  athletes AthleteProfile[]
+
+  @@map("sports_category")
+}
+
+model AthleteProfile {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @unique @db.Uuid
+  age       Int       @default(18)
+  gender    Gender    @default(MALE)
+  height    Float     @default(0.0)
+  weight    Float     @default(0.0)
+  bmi       Float     @default(0.0)
+  riskLevel RiskLevel @default(LOW)
+  sportId   String?   @db.Uuid
+  riskScore Float     @default(0.0)
+
+  user      User            @relation(fields: [userId], references: [id])
+  sport     SportsCategory? @relation(fields: [sportId], references: [id])
+  dailyLogs DailyLog[]
+
+  @@map("athlete_profile")
+}
+
+model CoachAthleteRelationship {
+  id           String   @id @default(uuid()) @db.Uuid
+  coachId      String   @db.Uuid
+  athleteId    String   @db.Uuid
+  assignedDate DateTime @default(now())
+
+  coach   User @relation("CoachRelation", fields: [coachId], references: [id])
+  athlete User @relation("AthleteRelation", fields: [athleteId], references: [id])
+
+  @@unique([coachId, athleteId])
+  @@map("coach_athlete_relationship")
+}
+
+model DailyLog {
+  id                String   @id @default(uuid()) @db.Uuid
+  athleteId         String   @db.Uuid
+  date              DateTime @default(now())
+  kneePain          Int      @default(0)
+  legFreshness      Int      @default(0)
+  sleepHours        Float    @default(0.0)
+  trainingIntensity Int      @default(0)
+  aclInjuryScore    Float    @default(0.0)
+  stiffnessLevel    Int      @default(0)
+  calorieIntake     Float    @default(0.0)
+
+  athlete AthleteProfile @relation(fields: [athleteId], references: [id])
+
+  @@index([athleteId])
+  @@map("daily_log")
+}

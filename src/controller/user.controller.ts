@@ -195,3 +195,66 @@ export const getMe = async (
     next(error);
   }
 };
+
+export const editUser = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const userId = req.params.id;
+
+    // Check if user exists
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      include: { athleteProfile: true },
+    });
+
+    if (!user) {
+      return errorResponse(res, "User not found.", null, 404);
+    }
+
+    // Extract only allowed fields
+    const { fullName, email, age, gender, height, weight, bmi } = req.body;
+
+    // Update User basic info
+    await prisma.user.update({
+      where: { id: userId },
+      data: {
+        fullName: fullName ?? user.fullName,
+        email: email ?? user.email,
+      },
+    });
+
+    // Update or create athlete profile (for athlete users)
+    if (user.role === "ATHELETE") {
+      if (user.athleteProfile) {
+        await prisma.athleteProfile.update({
+          where: { userId },
+          data: {
+            age: age ?? user.athleteProfile.age,
+            gender: gender ?? user.athleteProfile.gender,
+            height: height ?? user.athleteProfile.height,
+            weight: weight ?? user.athleteProfile.weight,
+            bmi: bmi ?? user.athleteProfile.bmi,
+          },
+        });
+      } else {
+        await prisma.athleteProfile.create({
+          data: {
+            userId,
+            age: age ?? 18,
+            gender: gender ?? "MALE",
+            height: height ?? 0,
+            weight: weight ?? 0,
+            bmi: bmi ?? 0,
+          },
+        });
+      }
+    }
+
+    return successResponse(res, "User updated successfully.");
+  } catch (error) {
+    next(error);
+  }
+};

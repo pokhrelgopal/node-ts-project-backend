@@ -8,7 +8,8 @@ router.post("/register", uc.register);
 router.post("/login", uc.login);
 router.get("/me", authMiddleware, uc.getMe);
 router.get("/", authMiddleware, uc.getUsers);
-router.get("/:id", [authMiddleware, permissionMiddleware], uc.getUserById);
+router.get("/:id", [authMiddleware], uc.getUserById);
+router.patch("/:id", [authMiddleware], uc.editUser);
 router.delete("/:id", [authMiddleware, permissionMiddleware], uc.deleteUser);
 
 export default router;
